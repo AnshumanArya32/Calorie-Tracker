@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>TrackFit</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Arial;
+        background: #0f0f0f;
+        color: #fff;
+      }
+
+      .container {
+        max-width: 500px;
+        margin: auto;
+        padding: 20px;
+      }
+
+      .card {
+        background: #1c1c1c;
+        padding: 15px;
+        border-radius: 12px;
+        margin-bottom: 15px;
+      }
+
+      h1 {
+        text-align: center;
+      }
+
+      button {
+        padding: 10px;
+        border: none;
+        border-radius: 8px;
+        background: #00ff99;
+        color: black;
+        cursor: pointer;
+        width: 100%;
+        margin-top: 10px;
+      }
+
+      input,
+      textarea {
+        width: 100%;
+        padding: 8px;
+        margin-top: 5px;
+        border-radius: 6px;
+        border: none;
+      }
+
+      .mood button {
+        width: 30%;
+        margin-right: 5px;
+      }
+
+      .small {
+        font-size: 12px;
+        opacity: 0.7;
+      }
+
+      .hidden {
+        display: none;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <h1>TrackFit</h1>
+
+      <!-- DASHBOARD -->
+      <div id="dashboard" class="card">
+        <h3>Dashboard</h3>
+        <p><b>Weight:</b> <span id="weight">-</span> kg</p>
+        <p><b>BMI:</b> <span id="bmi">-</span></p>
+        <p><b>Status:</b> <span id="status">-</span></p>
+        <p><b>Streak:</b> 🔥 <span id="streak">0</span> days</p>
+        <p class="small" id="insight">No data yet</p>
+        <button onclick="showLog()">Log Today</button>
+      </div>
+
+      <!-- LOG PAGE -->
+      <div id="logPage" class="card hidden">
+        <h3>Daily Log</h3>
+
+        <label>Weight (kg)</label>
+        <input type="number" id="inputWeight" />
+
+        <div class="mood">
+          <p>Mood</p>
+          <button onclick="setMood('good')">🙂</button>
+          <button onclick="setMood('ok')">😐</button>
+          <button onclick="setMood('bad')">😞</button>
+        </div>
+
+        <label>Notes</label>
+        <textarea id="note" placeholder="What went right/wrong?"></textarea>
+
+        <button onclick="saveEntry()">Save Entry</button>
+      </div>
+    </div>
+
+    <script>
+      let mood = "";
+      let height = 1.7;
+
+      function getData() {
+        return (
+          JSON.parse(localStorage.getItem("trackfit")) || {
+            entries: [],
+            streak: 0,
+            lastDate: null,
+          }
+        );
+      }
+
+      function saveData(data) {
+        localStorage.setItem("trackfit", JSON.stringify(data));
+      }
+
+      function calculateBMI(weight) {
+        return (weight / (height * height)).toFixed(1);
+      }
+
+      function getStatus(bmi) {
+        if (bmi < 18.5) return "Underweight";
+        if (bmi < 25) return "Normal";
+        if (bmi < 30) return "Overweight";
+        return "Obese";
+      }
+
+      function setMood(m) {
+        mood = m;
+      }
+
+      function showLog() {
+        document.getElementById("dashboard").classList.add("hidden");
+        document.getElementById("logPage").classList.remove("hidden");
+      }
+
+      function saveEntry() {
+        let weight = parseFloat(document.getElementById("inputWeight").value);
+        let note = document.getElementById("note").value;
+
+        if (!weight) return alert("Enter weight");
+
+        let data = getData();
+        let today = new Date().toDateString();
+
+        let bmi = calculateBMI(weight);
+
+        data.entries.push({
+          date: today,
+          weight,
+          bmi,
+          mood,
+          note,
+        });
+
+        // streak logic
+        if (data.lastDate) {
+          let last = new Date(data.lastDate);
+          let now = new Date(today);
+          let diff = (now - last) / (1000 * 60 * 60 * 24);
+
+          if (diff === 1) data.streak++;
+          else if (diff > 1) data.streak = 1;
+        } else {
+          data.streak = 1;
+        }
+
+        data.lastDate = today;
+
+        saveData(data);
+        location.reload();
+      }
+
+      function loadDashboard() {
+        let data = getData();
+        if (data.entries.length === 0) return;
+
+        let latest = data.entries[data.entries.length - 1];
+
+        document.getElementById("weight").innerText = latest.weight;
+        document.getElementById("bmi").innerText = latest.bmi;
+        document.getElementById("status").innerText = getStatus(latest.bmi);
+        document.getElementById("streak").innerText = data.streak;
+
+        // insight (simple)
+        let insight = "Keep going.";
+        if (latest.mood === "bad") insight = "Bad mood = worse progress.";
+        if (latest.mood === "good") insight = "Good days = better consistency.";
+
+        document.getElementById("insight").innerText = insight;
+      }
+
+      loadDashboard();
+    </script>
+  </body>
+</html>
